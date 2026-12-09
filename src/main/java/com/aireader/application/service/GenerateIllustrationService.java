@@ -60,7 +60,7 @@ public final class GenerateIllustrationService implements GenerateIllustrationUs
                 return;
             }
             storage.save(job.id(), image.bytes());
-            repository.ready(job.id(), image.contentType());
+            if (!repository.publishReady(job.id(), image.contentType())) storage.delete(job.id());
         } catch (Exception ex) {
             try { storage.delete(job.id()); } catch (IOException ignored) { /* Cleanup retries orphan files. */ }
             String code = ex instanceof IllustrationException failure ? failure.code() : "ILLUSTRATION_FAILED";

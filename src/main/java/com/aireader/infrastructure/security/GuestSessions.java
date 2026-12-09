@@ -1,6 +1,7 @@
 package com.aireader.infrastructure.security;
 
 import com.aireader.application.service.CacheKeys;
+import com.aireader.domain.ReaderPrincipal;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -41,8 +42,8 @@ public class GuestSessions {
         UUID id = UUID.randomUUID();
         Instant sessionExpiresAt = now.plus(properties.sessionTtl());
         String refreshToken = generateToken();
-        jdbc.update("INSERT INTO guest_sessions (id, app_id, refresh_token_hash, expires_at) VALUES (?, ?, ?, ?)",
-                id, appId, CacheKeys.hash(refreshToken), Timestamp.from(sessionExpiresAt));
+        jdbc.update("INSERT INTO guest_sessions (id, app_id, refresh_token_hash, expires_at, cache_scope) VALUES (?, ?, ?, ?, ?)",
+                id, appId, CacheKeys.hash(refreshToken), Timestamp.from(sessionExpiresAt), CacheKeys.hash("guest", id.toString()));
         AccessGrant access = issueAccess(id, now, sessionExpiresAt);
         return new IssuedSession(access.accessToken(), access.accessExpiresAt(), refreshToken, sessionExpiresAt);
     }
@@ -56,7 +57,8 @@ public class GuestSessions {
         var now = clock.instant();
         var session = jdbc.query("""
                 SELECT id, expires_at FROM guest_sessions
-                WHERE refresh_token_hash = ? AND app_id = ? AND expires_at > ?
+                WHERE refresh_token_hash = ? AND app_id = ? AND expires_at > ? AND user_id IS NULL
+                    AND revoked_at IS NULL FOR UPDATE
                 """, (rs, row) -> new Session(rs.getObject("id", UUID.class), rs.getTimestamp("expires_at").toInstant()),
                 CacheKeys.hash(token), appId, Timestamp.from(now)).stream().findFirst();
         return session.map(guest -> {
@@ -66,25 +68,39 @@ public class GuestSessions {
         });
     }
 
-    Optional<String> authenticate(String appId, String authorization) {
+    Optional<ReaderPrincipal> authenticate(String appId, String authorization) {
         String token = bearer(authorization);
         if (token == null) {
             return Optional.empty();
         }
         var now = Timestamp.from(clock.instant());
         return jdbc.query("""
-                SELECT guest_sessions.id FROM guest_access_tokens
+                SELECT guest_sessions.id, guest_sessions.user_id, guest_sessions.cache_scope FROM guest_access_tokens
                 JOIN guest_sessions ON guest_sessions.id = guest_access_tokens.session_id
+                LEFT JOIN users u ON u.id = guest_sessions.user_id
                 WHERE token_hash = ? AND app_id = ? AND guest_access_tokens.expires_at > ? AND guest_sessions.expires_at > ?
-                """, (rs, row) -> CacheKeys.hash("guest", rs.getObject("id", UUID.class).toString()),
+                    AND guest_sessions.revoked_at IS NULL
+                    AND (guest_sessions.user_id IS NULL OR (u.status = 'ACTIVE' AND NOT u.auth_revocation_pending))
+                """, (rs, row) -> new ReaderPrincipal(rs.getObject("user_id", UUID.class), rs.getObject("id", UUID.class),
+                        appId, rs.getString("cache_scope")),
                 CacheKeys.hash(token), appId, now, now).stream().findFirst();
     }
 
     @Scheduled(fixedDelayString = "${cache.cleanup-interval}", initialDelayString = "${cache.cleanup-interval}")
     public void cleanExpired() {
         Instant now = clock.instant();
-        jdbc.update("DELETE FROM guest_access_tokens WHERE expires_at <= ?", Timestamp.from(now));
-        jdbc.update("DELETE FROM guest_sessions WHERE expires_at <= ?", Timestamp.from(now));
+        // Retain expired account access hashes until session expiry so explicit logout can still identify it.
+        jdbc.update("""
+                DELETE FROM guest_access_tokens a USING guest_sessions s
+                WHERE a.session_id = s.id AND a.expires_at <= ? AND (s.user_id IS NULL OR s.expires_at <= ?)
+                """, Timestamp.from(now), Timestamp.from(now));
+        jdbc.update("DELETE FROM auth_replies WHERE expires_at <= ?", Timestamp.from(now));
+        // Keep account sessions while deleting/revoking and until their temporary data have expired.
+        jdbc.update("""
+                DELETE FROM guest_sessions s WHERE expires_at <= ? AND (user_id IS NULL OR
+                    (expires_at <= ? AND EXISTS (SELECT 1 FROM users u WHERE u.id = s.user_id AND u.status = 'ACTIVE'
+                        AND NOT u.auth_revocation_pending)))
+                """, Timestamp.from(now), Timestamp.from(now.minus(48, ChronoUnit.HOURS)));
         quotas.deleteExpired(now);
     }
 

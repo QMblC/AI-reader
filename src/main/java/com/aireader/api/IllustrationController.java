@@ -30,21 +30,21 @@ public class IllustrationController {
                     + "Используйте ту же гостевую сессию при опросе статуса и загрузке файла. "
                     + "HTTP 400 возвращает INVALID_JSON с причиной и позицией или VALIDATION_FAILED со списком полей.")
     ResponseEntity<IllustrationResponse> generate(@Valid @RequestBody IllustrationRequest request,
-            @AuthenticationPrincipal String scope) {
+            @AuthenticationPrincipal ReaderPrincipal principal) {
         if (!enabled) throw new IllustrationException("ILLUSTRATION_DISABLED", 503);
         var job = illustrations.generate(new TextContext(request.book(), request.author(), request.edition(),
-                request.selectedText(), request.context()), new IllustrationOptions(request.style(), request.size()), scope);
+                request.selectedText(), request.context()), new IllustrationOptions(request.style(), request.size()), principal == null ? null : principal.cacheScope());
         return response(job);
     }
     @GetMapping("/{id}")
     @Operation(summary = "Получить статус генерации")
-    ResponseEntity<IllustrationResponse> status(@PathVariable UUID id, @AuthenticationPrincipal String scope) {
-        return response(illustrations.get(id, scope));
+    ResponseEntity<IllustrationResponse> status(@PathVariable UUID id, @AuthenticationPrincipal ReaderPrincipal principal) {
+        return response(illustrations.get(id, principal.cacheScope()));
     }
     @GetMapping("/{id}/image")
     @Operation(summary = "Получить готовое изображение")
-    ResponseEntity<byte[]> image(@PathVariable UUID id, @AuthenticationPrincipal String scope) {
-        var image = illustrations.image(id, scope);
+    ResponseEntity<byte[]> image(@PathVariable UUID id, @AuthenticationPrincipal ReaderPrincipal principal) {
+        var image = illustrations.image(id, principal.cacheScope());
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(image.contentType()))
                 .header("Content-Disposition", "inline; filename=\"illustration-" + id
                         + ("image/png".equals(image.contentType()) ? ".png\"" : ".jpg\""))

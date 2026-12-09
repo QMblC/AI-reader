@@ -36,6 +36,16 @@ management:
       show-details: never
 
 app:
+  accounts:
+    enabled: ${AUTH_ENABLED:false}
+    firebase-project-id: ${AUTH_FIREBASE_PROJECT_ID:}
+    credentials-file: ${GOOGLE_APPLICATION_CREDENTIALS:}
+    reply-encryption-key: ${AUTH_REPLY_ENCRYPTION_KEY:}
+    access-ttl: ${AUTH_ACCESS_TTL:15m}
+    session-ttl: ${AUTH_SESSION_TTL:30d}
+    requests-per-minute: ${AUTH_REQUESTS_PER_MINUTE:30}
+    analyses-per-day: ${USER_ANALYSES_PER_DAY:20}
+    illustrations-per-day: ${USER_ILLUSTRATIONS_PER_DAY:3}
   mobile-access:
     firebase-project-number: ${APP_CHECK_PROJECT_NUMBER:}
     firebase-app-ids: ${APP_CHECK_ALLOWED_APP_IDS:}
@@ -54,6 +64,10 @@ app:
 springdoc:
   show-actuator: true
   paths-to-match:
+    - /api/v1/sessions/**
+    - /api/v1/account/**
+    - /api/v1/me
+    - /api/v1/me/**
     - /api/v1/guest-sessions/**
     - /api/v1/analyses
     - /api/v1/illustrations/**

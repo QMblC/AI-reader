@@ -34,6 +34,7 @@ class GenerateIllustrationServiceTest {
     }
 
     @Test void savesOnlyCompletedImageAndUsesFixedExpiry() throws Exception {
+        when(repository.publishReady(any(), any())).thenReturn(true);
         when(generator.fingerprint()).thenReturn("model-v1");
         when(quota.claimIllustration(any())).thenReturn(true);
         when(generator.generate(context, options)).thenReturn(new GeneratedImage(new byte[]{1,2,3}, "image/png"));
@@ -43,7 +44,7 @@ class GenerateIllustrationServiceTest {
         verifyNoInteractions(storage);
         task.getValue().run();
         verify(storage).save(eq(job.id()), aryEq(new byte[]{1,2,3}));
-        verify(repository).ready(job.id(), "image/png");
+        verify(repository).publishReady(job.id(), "image/png");
         assertThat(job.expiresAt()).isEqualTo(now.plus(Duration.ofHours(48)));
     }
 

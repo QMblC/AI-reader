@@ -1,0 +1,37 @@
+name: Backend tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: aireader_test
+          POSTGRES_USER: aireader_test
+          POSTGRES_PASSWORD: local_test_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aireader_test -d aireader_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      AI_READER_POSTGRES_TEST_URL: jdbc:postgresql://localhost:5432/aireader_test
+      AI_READER_POSTGRES_TEST_USERNAME: aireader_test
+      AI_READER_POSTGRES_TEST_PASSWORD: local_test_only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Run unit and PostgreSQL integration tests
+        run: sh ./mvnw -B test

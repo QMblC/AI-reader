@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface IllustrationRepository {
+    default boolean publishReady(java.util.UUID id, String contentType) { ready(id, contentType); return true; }
     Optional<Illustration> findByKey(String key, Instant now);
     Optional<Illustration> find(UUID id, String scope, Instant now);
     boolean claim(Illustration job);

@@ -40,7 +40,11 @@ public class SecurityConfiguration {
                 .addFilterAfter(new AnalysisRateLimitFilter(mapper, rateLimit), MobileAccessFilter.class)
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers(MobileAccessFilter.GUEST_SESSION_ENDPOINTS).permitAll()
+                        .requestMatchers(MobileAccessFilter.TOKEN_ENDPOINTS).permitAll()
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/me").authenticated()
+                        .requestMatchers(org.springframework.http.HttpMethod.PATCH, "/api/v1/me", "/api/v1/me/settings").authenticated()
+                        .requestMatchers(org.springframework.http.HttpMethod.DELETE, "/api/v1/me").authenticated()
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/sessions/revoke-all").authenticated()
                         .requestMatchers("/api/v1/analyses", "/api/v1/illustrations", "/api/v1/illustrations/**").authenticated()
                         .requestMatchers("/actuator/health").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**",

@@ -87,7 +87,7 @@ class MobileAccessIntegrationTest {
 
     @BeforeEach
     void resetDatabase() {
-        jdbc.execute("TRUNCATE guest_sessions, guest_access_tokens, api_usage, analysis_cache, illustration_jobs");
+        jdbc.execute("TRUNCATE users, guest_sessions, guest_access_tokens, api_usage, analysis_cache, illustration_jobs CASCADE");
     }
 
     @Test

@@ -28,6 +28,11 @@ final class MobileAccessFilter extends OncePerRequestFilter {
     static final RequestMatcher GUEST_SESSION_ENDPOINTS = new OrRequestMatcher(
             PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/v1/guest-sessions"),
             PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/v1/guest-sessions/refresh"));
+    static final RequestMatcher TOKEN_ENDPOINTS = new OrRequestMatcher(GUEST_SESSION_ENDPOINTS,
+            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/v1/sessions/login"),
+            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/v1/sessions/refresh"),
+            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/v1/account/link"),
+            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.DELETE, "/api/v1/sessions/current"));
     private static final RequestMatcher MOBILE_API = PathPatternRequestMatcher.withDefaults().matcher("/api/v1/**");
 
     private final FirebaseAppCheck appCheck;
@@ -65,13 +70,14 @@ final class MobileAccessFilter extends OncePerRequestFilter {
             return;
         }
 
-        if (GUEST_SESSION_ENDPOINTS.matches(request)) {
+        if (TOKEN_ENDPOINTS.matches(request)) {
             request.setAttribute("verifiedAppId", appId);
         } else {
             var scope = sessions.authenticate(appId, request.getHeader(HttpHeaders.AUTHORIZATION));
             if (scope.isEmpty()) {
                 response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
-                problem(request, response, HttpStatus.UNAUTHORIZED, "GUEST_ACCESS_INVALID", "A valid guest access token is required");
+                String code = request.getRequestURI().startsWith("/api/v1/me") ? "ACCESS_INVALID" : "GUEST_ACCESS_INVALID";
+                problem(request, response, HttpStatus.UNAUTHORIZED, code, "A valid access token is required");
                 return;
             }
             var principal = UsernamePasswordAuthenticationToken.authenticated(scope.get(), null, List.of());
@@ -88,6 +94,7 @@ final class MobileAccessFilter extends OncePerRequestFilter {
         response.setStatus(status.value());
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         mapper.writeValue(response.getOutputStream(), Map.of("type", "about:blank", "title", status.getReasonPhrase(),
-                "status", status.value(), "detail", detail, "code", code));
+                "status", status.value(), "detail", detail, "code", code,
+                "requestId", response.getHeader(ApiRequestLoggingFilter.REQUEST_ID_HEADER)));
     }
 }

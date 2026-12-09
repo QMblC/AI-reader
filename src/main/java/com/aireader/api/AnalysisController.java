@@ -4,6 +4,7 @@ import com.aireader.api.dto.AnalysisRequest;
 import com.aireader.api.dto.AnalysisResponse;
 import com.aireader.application.AnalyzeTextUseCase;
 import com.aireader.domain.TextContext;
+import com.aireader.domain.ReaderPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
@@ -86,9 +87,9 @@ public class AnalysisController {
                             schema = @Schema(implementation = ProblemDetail.class)))
     })
     AnalysisResponse analyze(@Valid @RequestBody AnalysisRequest request,
-            @AuthenticationPrincipal String scope) {
+            @AuthenticationPrincipal ReaderPrincipal principal) {
         var result = analyzeText.analyze(new TextContext(request.book(), request.author(), request.edition(),
-                request.selectedText(), request.context()), scope);
+                request.selectedText(), request.context()), principal == null ? null : principal.cacheScope());
         return new AnalysisResponse(result.translation(), result.explanation());
     }
 }

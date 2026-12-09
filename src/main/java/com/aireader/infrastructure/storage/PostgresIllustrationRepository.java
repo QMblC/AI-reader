@@ -40,6 +40,14 @@ public class PostgresIllustrationRepository implements IllustrationRepository {
     public void ready(UUID id, String contentType) {
         jdbc.update("UPDATE illustration_jobs SET status = 'READY', content_type = ? WHERE id = ?", contentType, id);
     }
+    public boolean publishReady(UUID id, String contentType) {
+        return jdbc.update("""
+                UPDATE illustration_jobs j SET status = 'READY', content_type = ? WHERE j.id = ? AND EXISTS (
+                    SELECT 1 FROM guest_sessions s LEFT JOIN users u ON u.id = s.user_id
+                    WHERE s.cache_scope = j.scope AND s.revoked_at IS NULL
+                        AND (s.user_id IS NULL OR (u.status = 'ACTIVE' AND NOT u.auth_revocation_pending)))
+                """, contentType, id) == 1;
+    }
     public void fail(UUID id, String code, Instant expiresAt) {
         jdbc.update("UPDATE illustration_jobs SET status = 'FAILED', error_code = ?, expires_at = ? WHERE id = ?",
                 code, Timestamp.from(expiresAt), id);

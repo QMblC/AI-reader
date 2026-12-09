@@ -38,7 +38,7 @@ public final class AnalyzeTextService implements AnalyzeTextUseCase {
             quota.reserveAnalysis(scope);
             var result = resultParser.parse(aiModule.analyze(context));
             var created = clock.instant();
-            cache.save(key, result, created, created.plus(ttl));
+            cache.save(key, result, created, created.plus(ttl), scope);
             return result;
         }
     }

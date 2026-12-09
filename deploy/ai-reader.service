@@ -1,0 +1,26 @@
+[Unit]
+Description=AI Reader backend
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=aireader
+Group=aireader
+WorkingDirectory=/opt/ai-reader
+EnvironmentFile=/etc/ai-reader/ai-reader.env
+ExecStart=/usr/bin/java -Xms32m -Xmx192m -Xss512k -XX:+UseSerialGC -XX:ActiveProcessorCount=1 -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=32m -XX:MaxDirectMemorySize=16m -XX:+ExitOnOutOfMemoryError -jar /opt/ai-reader/app.jar --server.tomcat.threads.max=12 --server.tomcat.threads.min-spare=2
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+MemoryMax=400M
+MemorySwapMax=512M
+TasksMax=96
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

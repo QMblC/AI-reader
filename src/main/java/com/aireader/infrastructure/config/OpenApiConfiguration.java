@@ -5,6 +5,8 @@ import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+import io.swagger.v3.oas.models.parameters.Parameter;
+import io.swagger.v3.oas.models.media.StringSchema;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -32,10 +34,17 @@ public class OpenApiConfiguration {
         return api -> api.getPaths().forEach((path, item) -> {
             if (path.startsWith("/api/v1/")) {
                 var requirement = new SecurityRequirement().addList("appCheck");
-                if (!"/api/v1/guest-sessions".equals(path)) {
+                if (!"/api/v1/guest-sessions".equals(path) && !"/api/v1/sessions/login".equals(path)) {
                     requirement.addList("guestToken");
                 }
-                item.readOperations().forEach(operation -> operation.addSecurityItem(requirement));
+                item.readOperations().forEach(operation -> {
+                    operation.addSecurityItem(requirement);
+                    if (path.equals("/api/v1/sessions/login") || path.equals("/api/v1/account/link") || path.equals("/api/v1/sessions/refresh")) {
+                        operation.addParametersItem(new Parameter().in("header").name("Idempotency-Key").required(true)
+                                .description("UUID операции. При сетевом повторе сохраните тот же ключ.")
+                                .schema(new StringSchema().format("uuid")));
+                    }
+                });
             }
         });
     }
