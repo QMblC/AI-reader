@@ -50,7 +50,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "app.accounts.requests-per-minute=10000", "app.accounts.analyses-per-day=2",
         "app.mobile-access.guest-analyses-per-day=2", "app.mobile-access.session-creations-per-minute=1000",
         "app.mobile-access.total-analyses-per-day=1000", "app.rate-limit.requests-per-minute=1000",
-        "app.accounts.maintenance-interval=1h", "cache.cleanup-interval=1h", "yandex.enabled=false"
+        "app.accounts.maintenance-interval=1h", "cache.cleanup-interval=1h", "yandex.enabled=false",
+        "illustration.enabled=false"
 })
 @AutoConfigureMockMvc
 @Import(MobileAccessIntegrationTest.LocalAppCheck.class)

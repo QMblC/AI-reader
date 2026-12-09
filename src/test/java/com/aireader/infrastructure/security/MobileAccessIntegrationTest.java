@@ -57,7 +57,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "app.mobile-access.session-creations-per-minute=2", "app.mobile-access.guest-analyses-per-day=1",
         "app.mobile-access.total-analyses-per-day=1", "app.mobile-access.guest-illustrations-per-day=1",
         "app.mobile-access.total-illustrations-per-day=1", "app.rate-limit.requests-per-minute=1000",
-        "illustration.enabled=true", "yandex.enabled=false"
+        "illustration.enabled=true", "illustration.api-key=test-key", "illustration.folder-id=test-folder",
+        "yandex.enabled=false"
 })
 @AutoConfigureMockMvc
 class MobileAccessIntegrationTest {
