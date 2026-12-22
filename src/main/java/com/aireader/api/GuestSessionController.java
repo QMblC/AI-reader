@@ -3,6 +3,7 @@ package com.aireader.api;
 import com.aireader.infrastructure.security.GuestSessions;
 import com.aireader.infrastructure.web.ApiRequestLoggingFilter;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -17,6 +18,7 @@ import org.springframework.web.context.request.WebRequest;
 
 @RestController
 @RequestMapping("/api/v1/guest-sessions")
+@Tag(name = "Гостевые сессии", description = "Создание гостевой сессии и обновление её токена доступа")
 class GuestSessionController {
     private final GuestSessions sessions;
 

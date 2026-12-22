@@ -82,6 +82,7 @@ springdoc:
   swagger-ui:
     path: /swagger-ui.html
     disable-swagger-default-url: true
+    doc-expansion: none
 
 yandex:
   # true selects Yandex; false keeps the offline stub and does not require credentials.

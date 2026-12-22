@@ -8,6 +8,7 @@ import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.media.StringSchema;
+import io.swagger.v3.oas.models.tags.Tag;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -16,7 +17,18 @@ import org.springframework.context.annotation.Configuration;
 public class OpenApiConfiguration {
     @Bean
     OpenAPI readerOpenApi() {
-        return new OpenAPI().components(new Components()
+        return new OpenAPI()
+                .addTagsItem(new Tag().name("Гостевые сессии").description("Создание гостевой сессии и обновление её токена доступа"))
+                .addTagsItem(new Tag().name("Авторизация и сессии аккаунта").description("Вход через Firebase, привязка гостя, обновление токенов и завершение сессий"))
+                .addTagsItem(new Tag().name("Профиль и настройки").description("Профиль пользователя, настройки интерфейса и удаление аккаунта"))
+                .addTagsItem(new Tag().name("Анализ текста").description("Контекстный перевод и объяснение выделенной фразы"))
+                .addTagsItem(new Tag().name("Иллюстрации").description("Создание иллюстрации, статус генерации и готовое изображение"))
+                .addTagsItem(new Tag().name("Книги").description("Добавление, поиск, редактирование, удаление и восстановление книг аккаунта"))
+                .addTagsItem(new Tag().name("Чтение и прогресс").description("Прочтения книги, позиция EPUB и импорт гостевого прочтения"))
+                .addTagsItem(new Tag().name("История и статистика чтения").description("История прочтений и сводка пользователя"))
+                .addTagsItem(new Tag().name("Сохранённые переводы").description("Избранные переводы аккаунта и импорт гостевых переводов; хранятся независимо от AI-кэша"))
+                .addTagsItem(new Tag().name("Синхронизация библиотеки").description("Полные снимки библиотеки и изменения после курсора"))
+                .components(new Components()
                 .addSecuritySchemes("appCheck", new SecurityScheme().type(SecurityScheme.Type.APIKEY)
                         .in(SecurityScheme.In.HEADER).name("X-Firebase-AppCheck"))
                 .addSecuritySchemes("guestToken", new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer")))

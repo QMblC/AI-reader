@@ -326,6 +326,26 @@ class LibraryIntegrationTest {
         JsonNode api=body(mvc.perform(get("/v3/api-docs")).andExpect(status().isOk()));
         assertThat(api.path("paths").has(books())).isTrue();
         assertThat(api.path("paths").has(saved())).isTrue();
+        Map<String,Integer> expectedGroups=Map.ofEntries(
+                Map.entry("Гостевые сессии",2), Map.entry("Авторизация и сессии аккаунта",5),
+                Map.entry("Профиль и настройки",4), Map.entry("Анализ текста",1), Map.entry("Иллюстрации",3),
+                Map.entry("Книги",6), Map.entry("Чтение и прогресс",6), Map.entry("История и статистика чтения",2),
+                Map.entry("Сохранённые переводы",4), Map.entry("Синхронизация библиотеки",3));
+        Map<String,Integer> actualGroups=new java.util.HashMap<>();
+        api.path("paths").fields().forEachRemaining(path -> {
+            if (path.getKey().startsWith("/api/v1/")) {
+                path.getValue().fields().forEachRemaining(operation -> {
+                    if (List.of("get","post","put","patch","delete").contains(operation.getKey())) {
+                        JsonNode tags=operation.getValue().path("tags");
+                        assertThat(tags.size()).as("%s %s",operation.getKey(),path.getKey()).isEqualTo(1);
+                        actualGroups.merge(tags.get(0).asText(),1,Integer::sum);
+                    }
+                });
+            }
+        });
+        assertThat(actualGroups).containsExactlyInAnyOrderEntriesOf(expectedGroups);
+        mvc.perform(get("/v3/api-docs/swagger-config")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.docExpansion").value("none"));
     }
 
     @Test void accountDeletionCascadesAllLibraryDataAndRejectsAlreadyAuthenticatedWrites() throws Exception {

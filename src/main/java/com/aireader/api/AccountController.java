@@ -17,14 +17,14 @@ class AccountController {
     AccountController(AccountSessions accounts) { this.accounts = accounts; }
 
     @PostMapping("/sessions/login")
-    @Operation(summary = "Войти через Firebase", description = "Пароль передаётся только Firebase SDK. Подтверждение email пока не требуется.")
+    @Operation(tags = "Авторизация и сессии аккаунта", summary = "Войти через Firebase", description = "Пароль передаётся только Firebase SDK. Подтверждение email пока не требуется.")
     AccountSessions.LoginReply login(@RequestAttribute String verifiedAppId, @Valid @RequestBody LoginRequest request,
             @RequestHeader(name = "Idempotency-Key", required = false) String key) {
         return accounts.login(verifiedAppId, request.idToken(), request.deviceLabel(), key);
     }
 
     @PostMapping("/account/link")
-    @Operation(summary = "Привязать гостевую сессию к аккаунту")
+    @Operation(tags = "Авторизация и сессии аккаунта", summary = "Привязать гостевую сессию к аккаунту")
     AccountSessions.LoginReply link(@RequestAttribute String verifiedAppId, @Valid @RequestBody LoginRequest request,
             @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @RequestHeader(name = "Idempotency-Key", required = false) String key) {
@@ -32,7 +32,7 @@ class AccountController {
     }
 
     @PostMapping("/sessions/refresh")
-    @Operation(summary = "Обновить токены аккаунта", description = "Bearer refreshToken. Сохраните оба новых токена; повторяйте с тем же Idempotency-Key.")
+    @Operation(tags = "Авторизация и сессии аккаунта", summary = "Обновить токены аккаунта", description = "Bearer refreshToken. Сохраните оба новых токена; повторяйте с тем же Idempotency-Key.")
     AccountSessions.LoginReply refresh(@RequestAttribute String verifiedAppId,
             @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @RequestHeader(name = "Idempotency-Key", required = false) String key) {
@@ -41,33 +41,38 @@ class AccountController {
 
     @DeleteMapping("/sessions/current")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Выйти с текущего устройства", description = "Принимает access или refresh текущей сессии, в том числе истёкший access.")
+    @Operation(tags = "Авторизация и сессии аккаунта", summary = "Выйти с текущего устройства", description = "Принимает access или refresh текущей сессии, в том числе истёкший access.")
     void logout(@RequestAttribute String verifiedAppId,
             @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
         accounts.logout(verifiedAppId, authorization);
     }
 
     @GetMapping("/me")
+    @Operation(tags = "Профиль и настройки", summary = "Получить профиль аккаунта")
     AccountSessions.Profile me(@AuthenticationPrincipal ReaderPrincipal principal) { return accounts.me(principal); }
 
     @PatchMapping("/me")
+    @Operation(tags = "Профиль и настройки", summary = "Изменить имя пользователя")
     AccountSessions.Profile update(@AuthenticationPrincipal ReaderPrincipal principal, @Valid @RequestBody ProfileRequest request) {
         return accounts.updateName(principal, request.displayName());
     }
 
     @PatchMapping("/me/settings")
+    @Operation(tags = "Профиль и настройки", summary = "Изменить тему и язык интерфейса")
     AccountSessions.Settings settings(@AuthenticationPrincipal ReaderPrincipal principal, @Valid @RequestBody SettingsRequest request) {
         return accounts.updateSettings(principal, request.theme(), request.uiLanguage(), request.revision());
     }
 
     @PostMapping("/sessions/revoke-all")
     @ResponseStatus(HttpStatus.ACCEPTED)
+    @Operation(tags = "Авторизация и сессии аккаунта", summary = "Завершить все сессии аккаунта")
     void revokeAll(@AuthenticationPrincipal ReaderPrincipal principal, @Valid @RequestBody ConfirmationRequest request) {
         accounts.lifecycle(principal, request.idToken(), false);
     }
 
     @DeleteMapping("/me")
     @ResponseStatus(HttpStatus.ACCEPTED)
+    @Operation(tags = "Профиль и настройки", summary = "Удалить аккаунт")
     void delete(@AuthenticationPrincipal ReaderPrincipal principal, @Valid @RequestBody ConfirmationRequest request) {
         accounts.lifecycle(principal, request.idToken(), true);
     }
