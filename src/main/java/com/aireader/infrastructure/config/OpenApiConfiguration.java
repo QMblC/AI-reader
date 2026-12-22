@@ -1,6 +1,7 @@
 package com.aireader.infrastructure.config;
 
 import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.PathItem.HttpMethod;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
@@ -26,7 +27,8 @@ public class OpenApiConfiguration {
                         + "В зависимости от конфигурации сервера используется Yandex "
                         + "или локальная заглушка анализа в демонстрационном режиме. Иллюстрации включаются отдельно. "
                         + "PostgreSQL и локальные файлы хранят результаты до 48 часов. "
-                        + "Мобильный клиент подтверждает приложение и открывает гостевую сессию перед использованием ИИ."));
+                        + "Мобильный клиент подтверждает приложение и открывает гостевую сессию перед использованием ИИ. "
+                        + "Библиотека аккаунта хранит историю чтения, прогресс EPUB и избранные переводы постоянно; включается LIBRARY_ENABLED."));
     }
 
     @Bean
@@ -37,12 +39,21 @@ public class OpenApiConfiguration {
                 if (!"/api/v1/guest-sessions".equals(path) && !"/api/v1/sessions/login".equals(path)) {
                     requirement.addList("guestToken");
                 }
-                item.readOperations().forEach(operation -> {
+                item.readOperationsMap().forEach((method, operation) -> {
                     operation.addSecurityItem(requirement);
                     if (path.equals("/api/v1/sessions/login") || path.equals("/api/v1/account/link") || path.equals("/api/v1/sessions/refresh")) {
                         operation.addParametersItem(new Parameter().in("header").name("Idempotency-Key").required(true)
                                 .description("UUID операции. При сетевом повторе сохраните тот же ключ.")
                                 .schema(new StringSchema().format("uuid")));
+                    }
+                    boolean library = path.startsWith("/api/v1/library/") || path.startsWith("/api/v1/me/saved-translations");
+                    if (library && method != HttpMethod.GET) {
+                        operation.addParametersItem(new Parameter().in("header").name("Idempotency-Key").required(true)
+                                .description("UUID команды; повтор требует того же тела, пути и If-Match.").schema(new StringSchema().format("uuid")));
+                        if (path.contains("/books/{bookId}") || path.contains("/reading-runs/{runId}") || method == HttpMethod.DELETE) {
+                            operation.addParametersItem(new Parameter().in("header").name("If-Match").required(true)
+                                    .description("Ревизия изменяемой сущности в двойных кавычках, например \"7\". Устаревшая — 412.").schema(new StringSchema()));
+                        }
                     }
                 });
             }

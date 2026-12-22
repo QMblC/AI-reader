@@ -46,6 +46,8 @@ public class SecurityConfiguration {
                         .requestMatchers(org.springframework.http.HttpMethod.DELETE, "/api/v1/me").authenticated()
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/sessions/revoke-all").authenticated()
                         .requestMatchers("/api/v1/analyses", "/api/v1/illustrations", "/api/v1/illustrations/**").authenticated()
+                        .requestMatchers("/api/v1/library/**", "/api/v1/me/reading-history", "/api/v1/me/reading-summary",
+                                "/api/v1/me/saved-translations", "/api/v1/me/saved-translations/**").authenticated()
                         .requestMatchers("/actuator/health").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**",
                                 "/v3/api-docs", "/v3/api-docs/**", "/v3/api-docs.yaml").permitAll()

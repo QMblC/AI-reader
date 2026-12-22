@@ -36,6 +36,11 @@ management:
       show-details: never
 
 app:
+  library:
+    enabled: ${LIBRARY_ENABLED:false}
+    requests-per-minute: ${LIBRARY_REQUESTS_PER_MINUTE:600}
+    snapshot-max-entities: ${LIBRARY_SNAPSHOT_MAX_ENTITIES:20000}
+    snapshot-max-bytes: ${LIBRARY_SNAPSHOT_MAX_BYTES:33554432}
   accounts:
     enabled: ${AUTH_ENABLED:false}
     firebase-project-id: ${AUTH_FIREBASE_PROJECT_ID:}
@@ -64,6 +69,7 @@ app:
 springdoc:
   show-actuator: true
   paths-to-match:
+    - /api/v1/library/**
     - /api/v1/sessions/**
     - /api/v1/account/**
     - /api/v1/me

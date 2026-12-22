@@ -5,6 +5,7 @@ import com.aireader.application.port.InvalidLlmResponseException;
 import com.aireader.application.port.IllustrationException;
 import com.aireader.application.port.RequestQuotaExceededException;
 import com.aireader.application.port.AccountException;
+import com.aireader.application.port.LibraryException;
 import com.aireader.infrastructure.web.ApiRequestLoggingFilter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,6 +30,16 @@ import java.util.UUID;
 @RestControllerAdvice
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     private static final Logger LOG = LoggerFactory.getLogger(ApiExceptionHandler.class);
+
+    @ExceptionHandler(LibraryException.class)
+    ResponseEntity<ProblemDetail> libraryFailure(LibraryException ex, WebRequest request) {
+        var problem = ProblemDetail.forStatusAndDetail(HttpStatusCode.valueOf(ex.status()), ex.code());
+        problem.setProperty("code", ex.code());
+        if (ex.current() != null) problem.setProperty("current", ex.current());
+        var response = ResponseEntity.status(ex.status());
+        if (ex.status() == 401) response.header(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
+        return response.body(ApiRequestLoggingFilter.recordProblem(request, problem));
+    }
 
     @ExceptionHandler(AccountException.class)
     ResponseEntity<ProblemDetail> accountFailure(AccountException ex, WebRequest request) {
